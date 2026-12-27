@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glosa</title>
+<style>
+:root{--t:#14142b;--g:rgba(255,255,255,.4);--b:rgba(255,255,255,.7);color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--t:#f3f3ff;--g:rgba(30,30,55,.4);--b:rgba(255,255,255,.2)}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:16px;font:16px system-ui,sans-serif;color:var(--t);background:linear-gradient(140deg,#8ec5fc,#e0c3fc 50%,#fbc2a4) fixed}
+@media(prefers-color-scheme:dark){body{background:linear-gradient(140deg,#0f2450,#3b1c5a 50%,#5a2337) fixed}}
+section,.w{background:var(--g);border:1px solid var(--b);border-radius:24px;padding:14px;margin-bottom:12px;backdrop-filter:blur(18px) saturate(180%);box-shadow:inset 0 1px 0 var(--b),0 8px 24px #0002}
+input,select,button{font:inherit;color:inherit;background:var(--g);border:1px solid var(--b);border-radius:16px;padding:11px;width:100%;margin-top:8px}
+option{color:#000}
+button{font-weight:600}
+h1,h2{margin:4px 0}h2{font-size:18px}
+.f{display:flex;gap:8px}.w{display:flex;justify-content:space-between;align-items:center;gap:8px}.w button{width:auto;margin:0}
+.w span{overflow-wrap:anywhere}
+
+section,.w{position:relative;border-radius:30px;background:linear-gradient(135deg,#ffffff38,#ffffff0a 45%,#ffffff24);border:1px solid #ffffff55;backdrop-filter:blur(3px) saturate(180%);box-shadow:inset 1.5px 1.5px 1px #ffffffcc,inset -1.5px -1.5px 1px #ffffff77,inset 0 0 18px #ffffff40,0 10px 30px #0003}
+button,input{border-radius:99px;background:#ffffff26;box-shadow:inset 1px 1px 1px #ffffffaa,inset -1px -1px 1px #ffffff55,0 3px 10px #0002}
+button:active{transform:scale(.96)}
+[hidden]{display:none!important}
+i.o{position:fixed;z-index:-1;border-radius:50%;width:220px;height:220px;animation:m 14s ease-in-out infinite alternate}
+@keyframes m{to{transform:translate(60px,90px) scale(1.25)}}
+@media(prefers-reduced-motion:reduce){i.o{animation:none}}
+</style></head><body>
+<i class="o" style="background:#ff4f8b;top:4%;left:-40px"></i><i class="o" style="background:#2fb7ff;top:35%;right:-50px;animation-delay:-5s"></i><i class="o" style="background:#ffc233;bottom:2%;left:10%;animation-delay:-9s"></i>
+<svg id="defs" width="0" height="0" style="position:absolute"></svg>
+<h1>Glosa</h1>
+<section id="inicio">
+<h2>Idiomas guardados</h2>
+<div id="idiomas"></div>
+<select hidden id="sel" aria-label="Idioma"></select>
+<input id="nn" placeholder="Nombre del nuevo idioma" aria-label="Nombre del nuevo idioma">
+<button id="nuevo">+ Idioma</button>
+</section>
+<div id="dentro" hidden>
+<button id="volver">← Mis idiomas</button>
+<h2 id="nombre"></h2>
+<input id="rn" aria-label="Nombre del idioma">
+<button id="renombrar">✎ Cambiar nombre</button>
+<section>
+<h2>Generador</h2>
+<input id="c" placeholder="Consonantes: p t k m n s l">
+<input id="v" placeholder="Vocales: a i u">
+<button id="gen">Generar palabra</button>
+</section>
+<section>
+<h2>Diccionario</h2>
+<input id="p" placeholder="Palabra">
+<input id="s" placeholder="Significado">
+<button id="add">Guardar palabra</button>
+<input id="q" placeholder="Buscar">
+</section>
+<h2 id="tit"></h2>
+<div id="lista"></div>
+<button id="borrar">Borrar este idioma</button>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const nuevoIdioma=n=>({n,c:'p t k m n s l',v:'a i u',w:[]});
+let d={i:0,l:[]};
+let ok=true;
+try{const x=localStorage.getItem('conlangs');if(x)d=JSON.parse(x)}catch(e){ok=false}
+d.l=d.l.filter(x=>x.n!=='Mi primer idioma'||x.w.length);d.i=0;
+const L=()=>d.l[d.i];
+function guardar(){try{localStorage.setItem('conlangs',JSON.stringify(d))}catch(e){if(ok)alert('Este navegador no guarda los datos. Prueba con Chrome.');ok=false}}
+function ver(){
+ $('sel').replaceChildren(...d.l.map((x,i)=>new Option(x.n,i,false,i===d.i)));
+ $('idiomas').replaceChildren(...d.l.map((x,i)=>{
+  const b=document.createElement('button');
+  b.textContent=x.n+' ('+x.w.length+')';
+  b.onclick=()=>{d.i=i;$('q').value='';guardar();ver();abrir(true)};return b;
+ }));
+ if(!L()){$('idiomas').textContent='Aún no tienes idiomas.';return}
+ $('nombre').textContent=L().n;$('rn').value=L().n;
+ $('c').value=L().c;$('v').value=L().v;lista();
+}
+function abrir(si){$('inicio').hidden=si;$('dentro').hidden=!si;window.scrollTo(0,0)}
+function seguro(b){if(b.dataset.s)return true;const t=b.textContent;b.dataset.s=1;b.textContent='¿Seguro?';setTimeout(()=>{delete b.dataset.s;b.textContent=t},3000);return false}
+function lista(){
+ $('tit').textContent='Palabras guardadas ('+L().w.length+')';
+ const q=$('q').value.toLowerCase();
+ $('lista').replaceChildren(...L().w.filter(x=>(x[0]+' '+x[1]).toLowerCase().includes(q)).map(x=>{
+  const e=document.createElement('div'),t=document.createElement('span'),n=document.createElement('b'),b=document.createElement('button');
+  e.className='w';n.textContent=x[0];t.append(n,' · '+x[1]);b.textContent='✕';
+  b.onclick=()=>{if(seguro(b)){L().w.splice(L().w.indexOf(x),1);guardar();ver()}};
+  e.append(t,b);return e;
+ }));
+ if(!$('lista').children.length){const e=document.createElement('div');e.className='w';e.textContent=L().w.length?'Sin resultados.':'Aún no hay palabras. Escribe una y toca «Guardar palabra».';$('lista').append(e)}
+}
+$('sel').onchange=e=>{d.i=+e.target.value;guardar();ver()};
+$('nuevo').onclick=()=>{const n=$('nn').value.trim()||'Idioma '+(d.l.length+1);$('nn').value='';d.l.push(nuevoIdioma(n));d.i=d.l.length-1;guardar();ver();abrir(true)};
+$('borrar').onclick=()=>{if(!seguro($('borrar')))return;d.l.splice(d.i,1);d.i=0;guardar();ver();abrir(false)};
+$('renombrar').onclick=()=>{const n=$('rn').value.trim();if(n){L().n=n;guardar();ver()}};
+$('volver').onclick=()=>abrir(false);
+$('c').onchange=$('v').onchange=()=>{L().c=$('c').value;L().v=$('v').value;guardar()};
+$('gen').onclick=()=>{
+ const c=$('c').value.split(/[\s,]+/).filter(Boolean),v=$('v').value.split(/[\s,]+/).filter(Boolean);
+ if(!c.length||!v.length)return;
+ const r=a=>a[Math.random()*a.length|0];
+ let p='';for(let n=1+(Math.random()*3|0);n;n--)p+=r(c)+r(v);
+ $('p').value=p;
+};
+$('add').onclick=()=>{const p=$('p').value.trim();if(!p)return;L().w.unshift([p,$('s').value.trim()]);$('p').value=$('s').value=$('q').value='';guardar();ver()};
+$('q').oninput=lista;
+// refracción en los bordes (solo navegadores basados en Chromium)
+let k=0;
+const ro=new ResizeObserver(es=>es.forEach(({target:e})=>{
+ const w=e.offsetWidth,h=e.offsetHeight;if(!w||!h)return;
+ if(!e.dataset.g)e.dataset.g='g'+k++;
+ const id=e.dataset.g,m=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><linearGradient id="x"><stop stop-color="#000"/><stop offset="1" stop-color="#f00"/></linearGradient><linearGradient id="y" x2="0" y2="1"><stop stop-color="#000"/><stop offset="1" stop-color="#00f"/></linearGradient><rect width="100%" height="100%" fill="#000"/><rect width="100%" height="100%" fill="url(#x)"/><rect width="100%" height="100%" fill="url(#y)" style="mix-blend-mode:screen"/><rect x="18" y="18" width="${Math.max(w-36,0)}" height="${Math.max(h-36,0)}" rx="20" fill="#800080" style="filter:blur(10px)"/></svg>`;
+ document.getElementById(id)?.remove();
+ $('defs').insertAdjacentHTML('beforeend',`<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage width="${w}" height="${h}" result="m" href="data:image/svg+xml,${encodeURIComponent(m)}"/><feDisplacementMap in="SourceGraphic" in2="m" scale="-50" xChannelSelector="R" yChannelSelector="B"/></filter>`);
+ e.style.backdropFilter=`url(#${id}) blur(2px) saturate(180%)`;
+}));
+if(window.chrome)document.querySelectorAll('section').forEach(e=>ro.observe(e));
+ver();
+</script></body></html>
